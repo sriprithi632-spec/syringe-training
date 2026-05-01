@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Syringe Safety — Clinical Simulation</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #f5f0e8;
+  --warm: #ede8dc;
+  --teal: #007a7a;
+  --teal-light: #e0f2f2;
+  --teal-mid: #009999;
+  --red: #c0392b;
+  --red-light: #fdecea;
+  --green: #1a7a4a;
+  --green-light: #e8f5ee;
+  --amber: #b8860b;
+  --amber-light: #fef9e7;
+  --navy: #1a2a3a;
+  --navy2: #263545;
+  --text: #1a2030;
+  --muted: #6b7585;
+  --border: #d4cfc4;
+  --white: #ffffff;
+  --shadow: 0 4px 24px rgba(0,0,0,0.10);
+  --shadow-lg: 0 12px 48px rgba(0,0,0,0.15);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Lora', Georgia, serif;
+  background: var(--cream);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── INTRO ── */
+#intro {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  text-align: center;
+  background: var(--navy);
+  color: var(--cream);
+  position: relative;
+  overflow: hidden;
+}
+#intro::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 80%, rgba(0,122,122,0.25) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 60% at 80% 20%, rgba(0,153,153,0.15) 0%, transparent 60%);
+  pointer-events: none;
+}
+#intro::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(0,153,153,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,153,153,0.06) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+}
+.intro-inner { position: relative; z-index: 1; max-width: 700px; }
+.hosp-cross {
+  width: 64px; height: 64px;
+  background: var(--teal); border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; margin: 0 auto 28px;
+  box-shadow: 0 0 40px rgba(0,153,153,0.4);
+}
+.intro-eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; letter-spacing: 3px;
+  color: var(--teal-mid); text-transform: uppercase; margin-bottom: 18px;
+}
+.intro-h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(34px, 6vw, 64px);
+  font-weight: 800; line-height: 1.05; margin-bottom: 20px; color: var(--cream);
+}
+.intro-h1 em { color: var(--teal-mid); font-style: normal; }
+.intro-p { font-size: 16px; line-height: 1.8; color: rgba(245,240,232,0.72); margin-bottom: 36px; }
+
+.caution-pills { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-bottom: 32px; }
+.caution-pill {
+  background: rgba(192,57,43,0.18); border: 1px solid rgba(192,57,43,0.35);
+  color: #f5a9a3; font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px; padding: 5px 14px; border-radius: 20px; letter-spacing: 0.04em;
+}
+
+.stat-row { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; margin-bottom: 40px; }
+.stat-pill {
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(0,153,153,0.3);
+  border-radius: 40px; padding: 12px 22px;
+  display: flex; align-items: center; gap: 10px;
+}
+.stat-pill .sp-val { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--teal-mid); }
+.stat-pill .sp-label { font-size: 13px; color: rgba(245,240,232,0.6); text-align:left; line-height:1.3; }
+.btn-begin {
+  background: var(--teal); color: var(--cream); border: none;
+  padding: 18px 52px; font-family: 'Syne', sans-serif;
+  font-size: 16px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  border-radius: 6px; cursor: pointer; transition: all 0.25s;
+  box-shadow: 0 0 40px rgba(0,153,153,0.3);
+}
+.btn-begin:hover { background: var(--teal-mid); transform: translateY(-2px); box-shadow: 0 0 60px rgba(0,153,153,0.5); }
+
+/* ── GAME ── */
+#game { display: none; flex-direction: column; min-height: 100vh; }
+
+/* TOP BAR */
+.topbar {
+  background: var(--navy); color: var(--cream);
+  padding: 0 28px; height: 58px;
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 200;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+}
+.tb-left { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: rgba(245,240,232,0.5); letter-spacing: 1px; }
+.tb-left strong { color: var(--teal-mid); font-size: 14px; }
+.tb-score-wrap { text-align:right; }
+.tb-score-label { font-family: 'IBM Plex Mono', monospace; font-size: 9px; letter-spacing: 2px; color: rgba(245,240,232,0.4); }
+.tb-score { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: #5dd8a0; transition: color 0.3s, transform 0.3s; }
+.tb-score.flash-bad { color: var(--red) !important; transform: scale(1.25); }
+.tb-score.flash-good { color: #5dd8a0; transform: scale(1.15); }
+
+/* STEP PROGRESS BAR */
+.step-bar {
+  background: var(--warm); border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex; align-items: center; gap: 0;
+  overflow-x: auto; scrollbar-width: none;
+}
+.step-bar::-webkit-scrollbar { display:none; }
+.step-item { display:flex; align-items:center; gap:0; flex-shrink:0; }
+.step-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items:center; justify-content:center;
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500;
+  border: 2px solid var(--border); background: var(--white); color: var(--muted);
+  transition: all 0.3s; flex-shrink: 0;
+}
+.step-dot.active { border-color: var(--teal); background: var(--teal); color: var(--white); box-shadow: 0 0 14px rgba(0,122,122,0.35); }
+.step-dot.done   { border-color: var(--green); background: var(--green); color: var(--white); }
+.step-dot.error  { border-color: var(--red); background: var(--red); color: var(--white); }
+.step-line { width: 22px; height: 2px; background: var(--border); margin: 0 4px; flex-shrink:0; transition: background 0.3s; }
+.step-line.done { background: var(--green); }
+
+/* ROOM */
+.room-wrap {
+  flex: 1; display: grid;
+  grid-template-columns: 1fr 340px; gap: 0;
+  min-height: calc(100vh - 58px - 50px);
+}
+.room-scene {
+  position: relative; background: #eaf3f3; overflow: hidden; min-height: 520px;
+}
+.room-scene::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(180deg, #d8eeed 0%, #c8e5e5 100%);
+}
+.room-scene::after {
+  content: ''; position: absolute; top:0; left:0; right:0; height: 38%;
+  background:
+    repeating-linear-gradient(90deg, transparent, transparent 59px, rgba(255,255,255,0.4) 59px, rgba(255,255,255,0.4) 60px),
+    repeating-linear-gradient(0deg, transparent, transparent 59px, rgba(255,255,255,0.4) 59px, rgba(255,255,255,0.4) 60px),
+    linear-gradient(180deg, #b8d8d8 0%, #c8e5e5 100%);
+}
+
+/* Room props */
+.iv-stand { position: absolute; bottom: 50px; right: 18%; font-size: 52px; filter: drop-shadow(2px 4px 8px rgba(0,0,0,0.15)); z-index: 2; }
+.monitor  { position: absolute; top: 42%; right: 14%; font-size: 44px; filter: drop-shadow(2px 4px 8px rgba(0,0,0,0.15)); z-index: 2; }
+
+/* Bed */
+.bed-svg-wrap { position: absolute; bottom: 20px; left: 50%; transform: translateX(-65%); width: 420px; pointer-events:none; z-index:2; }
+
+/* Patient */
+.patient-wrap {
+  position: absolute; bottom: 106px; left: 50%; transform: translateX(-50%);
+  text-align: center; transition: all 0.5s; z-index:5;
+}
+.patient-fig { font-size: 88px; line-height:1; filter: drop-shadow(0 8px 16px rgba(0,0,0,0.15)); transition: all 0.4s; display:block; }
+.patient-speech {
+  background: var(--white); border: 2px solid var(--border); border-radius: 16px;
+  padding: 10px 16px; font-size: 13px; color: var(--text);
+  max-width: 230px; margin: 10px auto 0;
+  position: relative; box-shadow: var(--shadow); line-height: 1.5; font-style: italic;
+}
+.patient-speech::before {
+  content:''; position:absolute; top:-10px; left:50%; transform:translateX(-50%);
+  width:0; height:0; border-left:8px solid transparent; border-right:8px solid transparent;
+  border-bottom: 10px solid var(--border);
+}
+.patient-speech::after {
+  content:''; position:absolute; top:-7px; left:50%; transform:translateX(-50%);
+  width:0; height:0; border-left:7px solid transparent; border-right:7px solid transparent;
+  border-bottom:9px solid var(--white);
+}
+
+/* Gloves indicator */
+.gloves-indicator {
+  position:absolute; top:12px; left:12px;
+  background: rgba(255,255,255,0.92); border: 1px solid var(--border);
+  border-radius: 8px; padding: 7px 12px;
+  font-size: 12px; font-family: 'IBM Plex Mono', monospace;
+  color: var(--muted); z-index:10; backdrop-filter: blur(4px);
+}
+.gloves-indicator.on { border-color: var(--green); color: var(--green); background: rgba(232,245,238,0.95); }
+
+/* Flash overlay */
+.flash-overlay { position:absolute; inset:0; background:rgba(192,57,43,0.0); pointer-events:none; z-index:50; transition: background 0.1s; }
+.flash-overlay.active { background: rgba(192,57,43,0.35); }
+
+/* Drop zone */
+.drop-zone {
+  position:absolute; bottom:148px; left:50%; transform:translateX(-15%);
+  width:80px; height:80px; border-radius:50%;
+  border: 3px dashed var(--teal); background: rgba(0,122,122,0.08);
+  display:flex; align-items:center; justify-content:center;
+  font-size:11px; font-family:'IBM Plex Mono',monospace;
+  color: var(--teal); text-align:center; line-height:1.3;
+  transition: all 0.3s; z-index:10; cursor:pointer;
+}
+.drop-zone.hover { background: rgba(0,122,122,0.2); border-color: var(--teal-mid); transform:translateX(-15%) scale(1.08); }
+.drop-zone.hidden { display:none; }
+
+/* RIGHT PANEL */
+.right-panel { background: var(--white); border-left:1px solid var(--border); display:flex; flex-direction:column; overflow-y:auto; }
+.rp-section { padding: 18px 20px; border-bottom:1px solid var(--warm); }
+.rp-title { font-family:'Syne',sans-serif; font-size:12px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+
+/* Patient card */
+.patient-card { background:var(--teal-light); border:1px solid rgba(0,122,122,0.2); border-radius:10px; padding:14px 16px; }
+.pc-name { font-family:'Syne',sans-serif; font-size:16px; font-weight:700; color:var(--navy); margin-bottom:4px; }
+.pc-detail { font-size:13px; color:var(--muted); margin-bottom:2px; }
+.pc-required { margin-top:10px; padding-top:10px; border-top:1px solid rgba(0,122,122,0.15); font-size:13px; color:var(--teal); font-weight:500; }
+
+/* Instruction box */
+.instruction-box {
+  background:var(--amber-light); border:1px solid rgba(184,134,11,0.2);
+  border-left:4px solid var(--amber); border-radius:0 8px 8px 0;
+  padding:13px 15px; font-size:13.5px; line-height:1.7; color:var(--text);
+}
+
+/* Equipment grid */
+.tray-label { font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; margin-bottom:10px; }
+.equipment-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.equip-item {
+  background:var(--warm); border:2px solid var(--border);
+  border-radius:10px; padding:12px 10px;
+  cursor:grab; transition: all 0.2s; text-align:center;
+  position:relative; user-select:none;
+}
+.equip-item:hover { border-color:var(--teal); background:var(--teal-light); transform:translateY(-2px); box-shadow:var(--shadow); }
+.equip-item:active { cursor:grabbing; transform:scale(0.96); }
+.equip-item.dragging { opacity:0.4; }
+.equip-item.used { opacity:0.4; pointer-events:none; }
+.equip-item.correct-pick { border-color:var(--green); background:var(--green-light); }
+.equip-item.wrong-pick { border-color:var(--red); background:var(--red-light); }
+.equip-icon { font-size:28px; margin-bottom:5px; display:block; }
+.equip-name { font-size:11px; font-weight:600; font-family:'Syne',sans-serif; color:var(--text); }
+.equip-desc { font-size:10px; color:var(--muted); margin-top:2px; line-height:1.3; }
+.equip-badge {
+  position:absolute; top:5px; right:5px;
+  font-size:9px; padding:2px 6px; border-radius:20px;
+  font-family:'IBM Plex Mono',monospace; font-weight:500;
+}
+.equip-badge.correct { background:rgba(26,122,74,0.15); color:var(--green); }
+.equip-badge.wrong   { background:rgba(192,57,43,0.12); color:var(--red); }
+
+/* Checklist */
+.checklist { list-style:none; }
+.checklist li {
+  display:flex; align-items:flex-start; gap:9px;
+  padding:6px 0; border-bottom:1px solid var(--warm);
+  font-size:12.5px; color:var(--muted); transition:color 0.3s;
+}
+.checklist li:last-child { border-bottom:none; }
+.checklist li.done   { color:var(--green); }
+.checklist li.active { color:var(--text); font-weight:500; }
+.checklist li.fail   { color:var(--red); text-decoration:line-through; }
+.check-mark {
+  width:18px; height:18px; border-radius:50%; border:2px solid var(--border);
+  flex-shrink:0; margin-top:1px; display:flex; align-items:center; justify-content:center;
+  font-size:10px; transition:all 0.3s;
+}
+.checklist li.done   .check-mark { border-color:var(--green); background:var(--green); color:white; }
+.checklist li.active .check-mark { border-color:var(--teal); }
+.checklist li.fail   .check-mark { border-color:var(--red);   background:var(--red);   color:white; }
+
+/* MODAL */
+.modal-overlay {
+  position:fixed; inset:0; background:rgba(10,20,30,0.72);
+  z-index:500; display:flex; align-items:center; justify-content:center;
+  padding:24px; backdrop-filter:blur(4px);
+  opacity:0; pointer-events:none; transition:opacity 0.3s;
+}
+.modal-overlay.show { opacity:1; pointer-events:all; }
+.modal {
+  background:var(--white); border-radius:16px; max-width:480px; width:100%;
+  box-shadow:var(--shadow-lg); overflow:hidden;
+  transform:translateY(20px) scale(0.97);
+  transition:transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+.modal-overlay.show .modal { transform:translateY(0) scale(1); }
+.modal-header { padding:20px 24px 16px; border-bottom:1px solid var(--warm); }
+.modal-header.correct { background:var(--green-light); }
+.modal-header.wrong   { background:var(--red-light); }
+.modal-icon  { font-size:34px; margin-bottom:7px; }
+.modal-title { font-family:'Syne',sans-serif; font-size:21px; font-weight:800; }
+.modal-title.c { color:var(--green); }
+.modal-title.w { color:var(--red); }
+.modal-deduct { display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:13px; background:rgba(192,57,43,0.1); color:var(--red); padding:3px 12px; border-radius:20px; margin-top:6px; }
+.modal-body  { padding:18px 24px; }
+.modal-text  { font-size:14px; line-height:1.75; color:var(--text); margin-bottom:14px; }
+.modal-risks { background:var(--red-light); border-left:4px solid var(--red); border-radius:0 8px 8px 0; padding:13px 15px; margin-bottom:18px; }
+.modal-risks-title { font-family:'IBM Plex Mono',monospace; font-size:10px; letter-spacing:2px; color:var(--red); text-transform:uppercase; margin-bottom:8px; }
+.modal-risks ul { list-style:none; }
+.modal-risks ul li { font-size:13px; color:#7a1a1a; padding:3px 0 3px 16px; position:relative; }
+.modal-risks ul li::before { content:'▸'; position:absolute; left:0; color:var(--red); }
+.modal-footer { padding:0 24px 20px; display:flex; justify-content:flex-end; }
+.btn-modal { background:var(--navy); color:var(--cream); border:none; padding:12px 30px; border-radius:6px; font-family:'Syne',sans-serif; font-size:14px; font-weight:700; cursor:pointer; letter-spacing:1px; transition:all 0.2s; }
+.btn-modal:hover { background:var(--navy2); transform:translateY(-1px); }
+.btn-modal.teal { background:var(--teal); }
+.btn-modal.teal:hover { background:var(--teal-mid); }
+
+/* END SCREEN */
+#end-screen {
+  display:none; min-height:100vh; background:var(--navy); color:var(--cream);
+  flex-direction:column; align-items:center; justify-content:center;
+  padding:60px 24px; text-align:center;
+}
+.end-ring {
+  width:130px; height:130px; border-radius:50%; border:4px solid;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Syne',sans-serif; font-size:52px; font-weight:800;
+  margin:0 auto 28px; position:relative;
+}
+.end-ring::after {
+  content:''; position:absolute; inset:-10px; border-radius:50%;
+  border:2px solid; opacity:0.25; animation:rotateSlow 10s linear infinite;
+}
+.grade-A  { border-color:#5dd8a0; color:#5dd8a0; } .grade-A::after  { border-color:#5dd8a0; }
+.grade-B  { border-color:var(--teal-mid); color:var(--teal-mid); } .grade-B::after { border-color:var(--teal-mid); }
+.grade-C  { border-color:var(--amber); color:var(--amber); } .grade-C::after { border-color:var(--amber); }
+.grade-F  { border-color:var(--red); color:var(--red); } .grade-F::after { border-color:var(--red); }
+.end-h2   { font-family:'Syne',sans-serif; font-size:32px; font-weight:800; margin-bottom:12px; }
+.end-p    { font-size:16px; color:rgba(245,240,232,0.65); max-width:500px; line-height:1.75; margin-bottom:32px; }
+.end-stats { display:flex; gap:18px; flex-wrap:wrap; justify-content:center; margin-bottom:32px; }
+.es { background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:18px 26px; min-width:110px; }
+.es-val { font-family:'Syne',sans-serif; font-size:30px; font-weight:800; color:var(--teal-mid); }
+.es-lbl { font-size:12px; color:rgba(245,240,232,0.45); margin-top:4px; }
+.cdc-reminder {
+  background:rgba(0,122,122,0.15); border:1px solid rgba(0,153,153,0.25);
+  border-left:4px solid var(--teal-mid); border-radius:0 12px 12px 0;
+  padding:18px 22px; max-width:520px; text-align:left;
+  font-size:14px; color:rgba(245,240,232,0.75); line-height:1.7; margin-bottom:32px;
+}
+.cdc-reminder strong { color:var(--teal-mid); }
+.btn-restart {
+  background:var(--teal); color:var(--cream); border:none; padding:16px 48px;
+  font-family:'Syne',sans-serif; font-size:15px; font-weight:700; letter-spacing:2px;
+  text-transform:uppercase; border-radius:6px; cursor:pointer; transition:all 0.2s;
+  box-shadow:0 0 40px rgba(0,153,153,0.3);
+}
+.btn-restart:hover { background:var(--teal-mid); transform:translateY(-2px); }
+
+/* drag ghost */
+.drag-ghost {
+  position:fixed; pointer-events:none; z-index:9999; opacity:0.85;
+  transform:rotate(8deg) scale(1.1); transition:none;
+  background:var(--white); border:2px solid var(--teal);
+  border-radius:10px; padding:10px 14px;
+  box-shadow:var(--shadow-lg); font-size:22px; display:none;
+}
+
+@keyframes rotateSlow { to { transform:rotate(360deg); } }
+@keyframes patientWorry {
+  0%,100% { transform:translateX(-50%) rotate(0deg); }
+  25% { transform:translateX(-50%) rotate(-3deg); }
+  75% { transform:translateX(-50%) rotate(3deg); }
+}
+.patient-wrap.worried { animation:patientWorry 0.5s ease 3; }
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro">
+  <div class="intro-inner">
+    <div class="hosp-cross">🏥</div>
+    <div class="intro-eyebrow">Clinical Training Module — Injection Safety</div>
+    <h1 class="intro-h1">Safe Syringe.<br><em>Safe Patient. Safe You.</em></h1>
+    <p class="intro-p">A patient has arrived. Every syringe decision you make matters — for them and for you. Bloodborne pathogens can be transmitted through improper technique. Complete all 11 protocol steps correctly to protect everyone in the room.</p>
+    <div class="caution-pills">
+      <div class="caution-pill">⚠ No Recapping</div>
+      <div class="caution-pill">⚠ No Resheathing</div>
+      <div class="caution-pill">⚠ Correct Container Colours</div>
+      <div class="caution-pill">⚠ Hand Wash Before &amp; After</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-pill"><div class="sp-val">11</div><div class="sp-label">Protocol<br>Steps</div></div>
+      <div class="stat-pill"><div class="sp-val">100</div><div class="sp-label">Starting<br>Points</div></div>
+      <div class="stat-pill"><div class="sp-val">−10</div><div class="sp-label">Per Wrong<br>Choice</div></div>
+    </div>
+    <button class="btn-begin" onclick="startGame()">ENTER SIMULATION</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <div class="topbar">
+    <div class="tb-left"><strong id="tb-step-name">Step 1</strong> &nbsp;·&nbsp; <span>Patient Room 4</span></div>
+    <div class="tb-score-wrap">
+      <div class="tb-score-label">SCORE</div>
+      <div class="tb-score" id="tb-score">100</div>
+    </div>
+  </div>
+  <div class="step-bar" id="step-bar"></div>
+
+  <div class="room-wrap">
+    <!-- Scene -->
+    <div class="room-scene" id="room-scene">
+      <div class="gloves-indicator" id="gloves-ind">🧤 No Gloves</div>
+      <div class="flash-overlay" id="flash-overlay"></div>
+      <div class="drop-zone" id="drop-zone"
+           ondragover="onDragOver(event)" ondrop="onDrop(event)" ondragleave="onDragLeave(event)">
+        💉<br>Apply<br>here
+      </div>
+      <!-- Bed -->
+      <div class="bed-svg-wrap">
+        <svg viewBox="0 0 420 160" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="60" width="400" height="80" rx="12" fill="#c8d8d8" stroke="#a0b8b8" stroke-width="2"/>
+          <rect x="20" y="50" width="380" height="65" rx="10" fill="#e8f4f4" stroke="#c0d4d4" stroke-width="1.5"/>
+          <rect x="310" y="42" width="80" height="38" rx="10" fill="#f0f8f8" stroke="#c0d4d4" stroke-width="1.5"/>
+          <rect x="10" y="58" width="10" height="82" rx="4" fill="#b0c8c8"/>
+          <rect x="400" y="58" width="10" height="82" rx="4" fill="#b0c8c8"/>
+          <circle cx="50"  cy="142" r="8" fill="#90a8a8"/>
+          <circle cx="180" cy="142" r="8" fill="#90a8a8"/>
+          <circle cx="310" cy="142" r="8" fill="#90a8a8"/>
+          <circle cx="380" cy="142" r="8" fill="#90a8a8"/>
+          <line x1="20" y1="90"  x2="400" y2="90"  stroke="#d0e4e4" stroke-width="1.5"/>
+          <line x1="20" y1="105" x2="400" y2="105" stroke="#d0e4e4" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="iv-stand">🪝</div>
+      <div class="monitor">🖥️</div>
+      <div class="patient-wrap" id="patient-wrap">
+        <span class="patient-fig" id="patient-fig">🧑‍🦱</span>
+        <div class="patient-speech" id="patient-speech">Please help me, doctor. I'm not feeling well.</div>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <div class="right-panel">
+      <div class="rp-section">
+        <div class="rp-title">Patient</div>
+        <div class="patient-card">
+          <div class="pc-name">Priya S., 35F</div>
+          <div class="pc-detail">Chief complaint: Fever, chills (2 days)</div>
+          <div class="pc-detail">⚠️ Unknown bloodborne infection status</div>
+          <div class="pc-required">📋 Required: Drug administration via syringe prior to diagnosis</div>
+        </div>
+      </div>
+      <div class="rp-section">
+        <div class="rp-title">Current Instruction</div>
+        <div class="instruction-box" id="instruction-box">Follow the procedure checklist precisely. Any deviation may expose you or your patient to infection.</div>
+      </div>
+      <div class="rp-section" id="tray-section">
+        <div class="rp-title">Equipment Tray</div>
+        <div class="tray-label">CLICK OR DRAG CORRECT ITEM → PATIENT</div>
+        <div class="equipment-grid" id="equipment-grid"></div>
+      </div>
+      <div class="rp-section">
+        <div class="rp-title">Protocol Checklist</div>
+        <ul class="checklist" id="checklist"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- END SCREEN -->
+<div id="end-screen">
+  <div class="end-ring" id="end-ring"></div>
+  <h2 class="end-h2" id="end-h2"></h2>
+  <p class="end-p"  id="end-p"></p>
+  <div class="end-stats">
+    <div class="es"><div class="es-val" id="es-score"></div><div class="es-lbl">Final Score</div></div>
+    <div class="es"><div class="es-val" id="es-correct"></div><div class="es-lbl">Correct Steps</div></div>
+    <div class="es"><div class="es-val" id="es-mistakes"></div><div class="es-lbl">Mistakes</div></div>
+  </div>
+  <div class="cdc-reminder">
+    <strong>WHO Injection Safety:</strong> Every syringe and needle must be used only once. Improper disposal — including recapping or resheathing — is the leading cause of needle-stick injuries in healthcare. <em>One needle. One syringe. One time. Correct container. Always.</em>
+  </div>
+  <button class="btn-restart" onclick="restartGame()">RESTART SIMULATION</button>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-header" id="modal-header">
+      <div class="modal-icon"  id="modal-icon"></div>
+      <div class="modal-title" id="modal-title"></div>
+      <div class="modal-deduct" id="modal-deduct" style="display:none"></div>
+    </div>
+    <div class="modal-body">
+      <div class="modal-text"  id="modal-text"></div>
+      <div class="modal-risks" id="modal-risks" style="display:none">
+        <div class="modal-risks-title">⚠️ Infection / Safety Risks</div>
+        <ul id="modal-risks-list"></ul>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-modal" id="btn-modal-ok" onclick="closeModal()">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<div class="drag-ghost" id="drag-ghost"></div>
+
+<script>
+// ═══════════════════════════════════
+//  STEP DATA — all 11 protocol steps
+// ═══════════════════════════════════
+const steps = [
+  {
+    id: 'handwash1',
+    name: 'Hand Washing',
+    instruction: 'Before touching anything — patient, equipment, or supplies — perform thorough hand washing using the WHO 6-step technique with soap and water for at least 20 seconds.',
+    dropLabel: '🚿<br>Wash<br>hands',
+    equipment: [
+      { id: 'soap-water',   icon: '🧼', name: 'Soap & Water (6-Step WHO)', desc: 'Full 20-second wash — correct', correct: true },
+      { id: 'sanitiser',   icon: '🧴', name: 'Hand Sanitiser Only',        desc: 'Skip soap — saves time',         correct: false },
+      { id: 'gloves-skip', icon: '🧤', name: 'Put Gloves On First',        desc: 'Gloves replace hand washing',     correct: false },
+      { id: 'skip-wash',   icon: '⏭️', name: 'Skip — Hands Look Clean',   desc: 'No visible dirt — proceed',       correct: false },
+    ],
+    correctFeedback: 'Correct! Thorough hand washing with soap and water is the single most important step to prevent healthcare-associated infections. Sanitiser alone is insufficient when hands are visibly soiled or before invasive procedures.',
+    wrongFeedback: id => id === 'sanitiser'
+      ? 'Hand sanitiser alone is not adequate before an invasive procedure. Soap and water are required to remove transient flora and any potential contaminants from the skin surface.'
+      : id === 'gloves-skip'
+      ? 'Gloves do not replace hand washing. Micro-perforations in gloves allow transfer of microorganisms. Hand washing must happen before donning gloves.'
+      : 'Even hands that appear clean carry thousands of microorganisms. Skipping hand washing before an invasive procedure is a critical infection control failure.',
+    risks: ['Transmission of transient hand flora to patient', 'Healthcare-associated infection (HAI)', 'Septicaemia from unclean technique', 'Cross-contamination before procedure begins'],
+    patientSpeech: 'Did you… wash your hands first?',
+    patientMoodWrong: '😰',
+    checkLabel: 'Hand washing (WHO 6-step)',
+  },
+  {
+    id: 'gloves',
+    name: 'Don Gloves',
+    instruction: 'After hand washing, put on a fresh pair of sterile single-use gloves. This creates a barrier to protect both you and the patient from bloodborne pathogens.',
+    dropLabel: '🧤<br>Wear<br>here',
+    equipment: [
+      { id: 'sterile-gloves', icon: '🧤', name: 'Sterile Single-Use Gloves', desc: 'Fresh pair — correct PPE',         correct: true },
+      { id: 'used-gloves',    icon: '🫳', name: 'Previously Used Gloves',    desc: 'Rinsed — still look okay',         correct: false },
+      { id: 'cloth-gloves',   icon: '🧶', name: 'Fabric Gloves',             desc: 'Non-sterile multipurpose gloves',  correct: false },
+      { id: 'no-gloves',      icon: '✋', name: 'Bare Hands',                desc: 'Gloves are uncomfortable',         correct: false },
+    ],
+    correctFeedback: 'Excellent! Sterile single-use gloves provide a protective barrier against bloodborne pathogens for both you and the patient. Gloves must always be donned after, never instead of, hand washing.',
+    wrongFeedback: id => id === 'used-gloves'
+      ? 'Used gloves carry residual pathogens from previous procedures. Reusing them is a direct vector for cross-contamination — potentially transmitting Hepatitis B, HCV, or HIV to this patient.'
+      : id === 'cloth-gloves'
+      ? 'Fabric gloves offer no barrier against bloodborne pathogens or sharps. They can also introduce fibres into the injection site and are not sterile.'
+      : 'Proceeding bare-handed exposes you directly to any bloodborne pathogen this patient carries. A needle-stick without gloves significantly increases your risk of HBV, HCV, and HIV.',
+    risks: ['HIV / Hepatitis B / C exposure via skin', 'Cross-contamination from used PPE', 'No barrier protection during needle-stick'],
+    patientSpeech: 'Are those fresh, clean gloves?',
+    patientMoodWrong: '😨',
+    checkLabel: 'Donning of sterile gloves',
+  },
+  {
+    id: 'instructions',
+    name: 'Patient Instructions',
+    instruction: 'Before any physical preparation, explain the procedure clearly to the patient. Obtain verbal consent, answer their questions, and inform them what to expect.',
+    dropLabel: '💬<br>Speak<br>to patient',
+    equipment: [
+      { id: 'explain',       icon: '💬', name: 'Explain Procedure & Consent', desc: 'Inform patient — ethically correct', correct: true },
+      { id: 'skip-explain',  icon: '⏭️', name: 'Skip Explanation',            desc: 'Patient just needs the injection',   correct: false },
+      { id: 'start-prep',    icon: '💉', name: 'Start Preparing Drug First',  desc: 'Talk while you work — saves time',  correct: false },
+      { id: 'nurse-explain', icon: '👩‍⚕️', name: 'Ask Nurse to Explain Later', desc: 'You focus on technical steps',       correct: false },
+    ],
+    correctFeedback: 'Correct! Informed consent is an ethical and legal requirement before any invasive procedure. Explaining the procedure reduces patient anxiety and ensures cooperation, improving safety and outcomes.',
+    wrongFeedback: id => id === 'skip-explain'
+      ? 'Skipping patient explanation violates the principle of informed consent. Patients have the right to know what is being done to them. This is both a legal and ethical obligation.'
+      : id === 'start-prep'
+      ? 'Beginning the procedure before explaining it to the patient removes their ability to give informed consent. Informed consent must be obtained before physical preparation begins.'
+      : 'The administering clinician is responsible for explaining the procedure and gaining consent. Delegating this to someone else at a later stage is inadequate and non-compliant.',
+    risks: ['Violation of informed consent', 'Increased patient anxiety and movement — sharps risk', 'Legal and regulatory non-compliance'],
+    patientSpeech: 'What exactly are you going to do to me?',
+    patientMoodWrong: '😟',
+    checkLabel: 'Patient instructions & verbal consent',
+  },
+  {
+    id: 'seating',
+    name: 'Seat Patient',
+    instruction: 'Position the patient comfortably — seated or lying — depending on the injection route. Proper positioning reduces movement, prevents fainting, and improves site access.',
+    dropLabel: '🪑<br>Position<br>patient',
+    equipment: [
+      { id: 'seat-correct', icon: '🪑', name: 'Seat Comfortably (Supported)', desc: 'Arms supported — correct position', correct: true },
+      { id: 'standing',     icon: '🧍', name: 'Patient Stands Upright',       desc: 'Faster — no need to adjust chair',   correct: false },
+      { id: 'no-position',  icon: '🚫', name: 'Skip Positioning',             desc: 'Just inject wherever they are',       correct: false },
+      { id: 'lying-flat',   icon: '🛏️', name: 'Lie Flat for All Injections', desc: 'Always safest position',              correct: false },
+    ],
+    correctFeedback: 'Well done. Comfortable, supported positioning prevents vasovagal syncope (fainting), reduces patient movement during the procedure, and improves access to the injection site for safer technique.',
+    wrongFeedback: id => id === 'standing'
+      ? 'A standing patient is at high risk of fainting (vasovagal response) during or after an injection. If they collapse, they risk serious injury — and you risk a needle-stick.'
+      : id === 'no-position'
+      ? 'Skipping patient positioning increases unpredictability. Sudden movement during needle insertion is a primary cause of needle-stick injuries to the clinician.'
+      : 'Lying flat is appropriate for some procedures (e.g., IV placement) but not all. The position should match the injection route and site. Blanket rules without assessment are unsafe.',
+    risks: ['Vasovagal syncope — patient falls / injury', 'Sudden movement causing needle-stick', 'Poor site access — incorrect technique'],
+    patientSpeech: 'Where should I put my arm?',
+    patientMoodWrong: '😯',
+    checkLabel: 'Patient seated comfortably',
+  },
+  {
+    id: 'load-drug',
+    name: 'Load Drug Dose',
+    instruction: 'Check the drug name, dosage, expiry date, and route. Draw the prescribed dose into a NEW sterile syringe. Do not touch the needle. Do not recap.',
+    dropLabel: '💉<br>Load<br>dose',
+    equipment: [
+      { id: 'new-syringe-correct', icon: '💉', name: 'New Sterile Syringe — Verified Dose', desc: '5 Rights confirmed — correct',     correct: true },
+      { id: 'used-syringe-load',   icon: '⚠️', name: 'Previously Used Syringe',             desc: 'Rinsed with water — looks clean',  correct: false },
+      { id: 'wrong-dose',          icon: '📏', name: 'Approximate Dose (Eyeballed)',         desc: 'Close enough — saves time',         correct: false },
+      { id: 'recap-after-load',    icon: '🔁', name: 'Load then Recap Needle',               desc: 'Keeps needle sterile until use',   correct: false },
+    ],
+    correctFeedback: 'Perfect. Always verify the 5 Rights (Right patient, drug, dose, route, time) before loading. Use only a new sterile syringe. Never recap after loading — the capped needle creates a false sense of safety and causes most needle-stick injuries.',
+    wrongFeedback: id => id === 'used-syringe-load'
+      ? 'CRITICAL ERROR. A previously used syringe may contain residual blood with HIV, Hepatitis B, or Hepatitis C. Using it to load a new drug dose will inject these pathogens directly into the patient.'
+      : id === 'wrong-dose'
+      ? 'An incorrectly estimated dose can result in underdosing (treatment failure) or overdosing (adverse drug reaction or toxicity). The prescribed dose must be measured accurately with the correct syringe.'
+      : 'Recapping after loading is a CRITICAL ERROR. Needle-stick injuries most commonly occur during recapping. The needle must never be recapped — it should go from loading directly to patient, then directly to the sharps container.',
+    risks: ['HIV / Hepatitis B & C via contaminated syringe', 'Medication overdose / underdose error', 'Needle-stick injury from recapping'],
+    patientSpeech: 'Is that a fresh needle?',
+    patientMoodWrong: '😱',
+    checkLabel: 'Loading drug dose (verified, new syringe)',
+  },
+  {
+    id: 'disinfect-site',
+    name: 'Disinfect Site',
+    instruction: 'Clean the injection site with 70% isopropyl alcohol swab in an outward circular motion. Allow it to AIR DRY for 30 seconds. Do not blow on it. Do not re-touch it.',
+    dropLabel: '🧼<br>Clean<br>site',
+    equipment: [
+      { id: 'alcohol-swab',  icon: '🧼', name: 'Alcohol Swab — Air Dry',       desc: '70% IPA — circular motion — correct', correct: true },
+      { id: 'no-clean',      icon: '❌', name: 'Skip Cleaning',                 desc: 'Skin looks clean already',             correct: false },
+      { id: 'blow-dry',      icon: '💨', name: 'Swab Then Blow Dry',            desc: 'Speed up drying — inject faster',      correct: false },
+      { id: 'retouch',       icon: '👆', name: 'Swab, Then Re-palpate Vein',   desc: 'Confirm position before inserting',    correct: false },
+    ],
+    correctFeedback: 'Correct technique. The 70% isopropyl alcohol swab removes surface bacteria. Circular outward motion moves organisms away from the centre. Air drying is essential — the alcohol only kills bacteria as it evaporates. Blowing introduces oral bacteria.',
+    wrongFeedback: id => id === 'no-clean'
+      ? 'Skipping site disinfection allows skin flora (Staphylococcus, Streptococcus) to enter the bloodstream during needle insertion, causing bacteraemia, abscess formation, or sepsis.'
+      : id === 'blow-dry'
+      ? 'Blowing on the cleaned site immediately re-contaminates it with oral bacteria. You must allow the alcohol to air dry — this is when the antimicrobial action occurs.'
+      : 'Re-palpating the vein after cleaning re-contaminates the site. If you must re-locate the vein, swab the site again before inserting the needle.',
+    risks: ['Bacteraemia from skin flora entry', 'Localised abscess or cellulitis', 'Sepsis from unclean injection site'],
+    patientSpeech: 'That feels cold — is that the disinfectant?',
+    patientMoodWrong: '😟',
+    checkLabel: 'Site disinfected (70% IPA, air dried)',
+  },
+  {
+    id: 'administer',
+    name: 'Administer Drug',
+    instruction: 'Insert the needle at the correct angle. Aspirate if required. Inject the drug slowly and steadily. Observe the patient for adverse reactions throughout.',
+    dropLabel: '💉<br>Inject<br>here',
+    equipment: [
+      { id: 'correct-inject', icon: '💉', name: 'Correct Technique — Slow Steady Inject', desc: 'Aspirate → observe → administer',  correct: true },
+      { id: 'fast-inject',    icon: '⚡', name: 'Inject as Fast as Possible',             desc: 'Less discomfort from speed',        correct: false },
+      { id: 'mid-recap',      icon: '🔁', name: 'Pause & Recap Mid-Procedure',            desc: 'Patient moved — safer to recap',    correct: false },
+      { id: 'wrong-angle',    icon: '📐', name: 'Use Wrong Angle for Route',              desc: 'Any angle works approximately',     correct: false },
+    ],
+    correctFeedback: 'Excellent technique. Slow controlled injection reduces pain and tissue trauma. Aspiration (where indicated) confirms correct placement. Patient monitoring throughout is essential to detect anaphylaxis or vasovagal response early.',
+    wrongFeedback: id => id === 'fast-inject'
+      ? 'Rapid injection causes pain, tissue trauma, and haematoma formation. It also prevents you from noticing early signs of adverse reactions such as anaphylaxis, which requires immediate response.'
+      : id === 'mid-recap'
+      ? 'Mid-procedure recapping is extremely dangerous and is the PRIMARY cause of needle-stick injuries in clinical settings. If the procedure is interrupted, the needle should never be recapped — use a one-handed scoop technique only if absolutely required.'
+      : 'Injection angle is critical for the intended route: SC requires 45°, IM requires 90°, IV is at a low angle following the vein. The wrong angle can cause tissue damage, failed drug delivery, or arterial puncture.',
+    risks: ['Needle-stick from mid-procedure recapping', 'Missed anaphylaxis — delayed treatment', 'Tissue necrosis from wrong injection route', 'Arterial puncture from incorrect angle'],
+    patientSpeech: 'Take your time — I\'ll stay still.',
+    patientMoodWrong: '😨',
+    checkLabel: 'Drug administered (correct technique)',
+  },
+  {
+    id: 'remove-syringe',
+    name: 'Remove & Apply Plaster',
+    instruction: 'Withdraw the needle smoothly. Apply gentle pressure with a sterile gauze. Place a disinfectant plaster over the site. Do NOT recap the needle at any point.',
+    dropLabel: '🩹<br>Apply<br>plaster',
+    equipment: [
+      { id: 'gauze-plaster',  icon: '🩹', name: 'Gauze Pressure + Disinfectant Plaster', desc: 'Correct post-injection care',        correct: true },
+      { id: 'recap-now',      icon: '🔁', name: 'Recap Needle Before Removing',           desc: 'Safer to cap before withdrawing',   correct: false },
+      { id: 'no-plaster',     icon: '🚫', name: 'Leave Site Open — No Plaster',          desc: 'Minor puncture — heals on its own', correct: false },
+      { id: 'rub-hard',       icon: '👊', name: 'Rub Site Vigorously',                   desc: 'Speeds up absorption',               correct: false },
+    ],
+    correctFeedback: 'Perfect post-injection care. Gentle gauze pressure minimises bleeding and haematoma. A disinfectant plaster provides a sterile cover and prevents entry of environmental bacteria. Rubbing must be avoided as it causes bruising and may disrupt drug absorption.',
+    wrongFeedback: id => id === 'recap-now'
+      ? 'NEVER recap the needle — not before, during, or after withdrawal. Recapping while the needle is near the patient dramatically increases needle-stick risk. The needle goes directly to the sharps container.'
+      : id === 'no-plaster'
+      ? 'An uncovered puncture wound is an entry point for environmental bacteria. A disinfectant plaster also signals to the patient that the procedure is complete and reassures them the site is protected.'
+      : 'Vigorous rubbing at the injection site causes local trauma, bruising, and haematoma. For some drug types (e.g., LMWH, insulin), rubbing disrupts absorption and alters bioavailability.',
+    risks: ['Needle-stick injury from recapping', 'Post-injection site infection', 'Haematoma from vigorous pressure'],
+    patientSpeech: 'Is it done? Can I see the plaster?',
+    patientMoodWrong: '😯',
+    checkLabel: 'Syringe removed + disinfectant plaster applied',
+  },
+  {
+    id: 'needle-dispose',
+    name: 'Dispose Needle',
+    instruction: 'The used needle MUST go directly into the puncture-resistant WHITE sharps container — immediately, without recapping, resheathing, or passing it to anyone.',
+    dropLabel: '⬜<br>White<br>container',
+    equipment: [
+      { id: 'white-sharps',   icon: '🗑️', name: 'White Sharps Container (Puncture-Resistant)', desc: 'Correct — uncapped, one motion',  correct: true },
+      { id: 'recap-dispose',  icon: '🔁', name: 'Recap Then Dispose Anywhere',                 desc: 'Cap protects others — then bin',   correct: false },
+      { id: 'red-container',  icon: '🟥', name: 'Red Biohazard Container',                     desc: 'All waste goes in here together',  correct: false },
+      { id: 'leave-tray',     icon: '🛏️', name: 'Leave on the Instrument Tray',               desc: 'Housekeeping will clear the room', correct: false },
+    ],
+    correctFeedback: 'Correct! The needle goes directly into the white puncture-resistant sharps container — by the person who used it, immediately after use, without recapping. This is the WHO gold standard for preventing needle-stick injuries.',
+    wrongFeedback: id => id === 'recap-dispose'
+      ? 'Recapping is the #1 cause of needle-stick injuries in healthcare globally. Even one-handed recapping is dangerous. The needle must never be recapped — it goes straight from patient to white sharps container.'
+      : id === 'red-container'
+      ? 'Needles belong in the WHITE puncture-resistant sharps container, not the red bag. Red biohazard bags are for soft clinical waste (gloves, syringes, dressings). Needles in red bags will puncture through and injure handlers.'
+      : 'Leaving a used sharp on a tray exposes every healthcare worker and housekeeper who handles that tray to needle-stick injury — without any warning of the hazard. This is an OSHA/CPCB violation.',
+    risks: ['Needle-stick injury — WHO #1 cause', 'HIV / HBV / HCV occupational exposure', 'Puncture through soft waste bags', 'Injury to unsuspecting non-clinical staff'],
+    patientSpeech: 'Please be careful with that needle!',
+    patientMoodWrong: '😨',
+    checkLabel: 'Needle disposed — white sharps container',
+  },
+  {
+    id: 'syringe-gloves-dispose',
+    name: 'Dispose Syringe & Gloves',
+    instruction: 'The used syringe and contaminated gloves are infectious clinical waste. They must go into the RED colour biohazard bag/container — NOT with needles, NOT in general waste.',
+    dropLabel: '🟥<br>Red<br>container',
+    equipment: [
+      { id: 'red-bag-correct', icon: '🟥', name: 'Red Biohazard Container',      desc: 'Syringe + gloves — correct container', correct: true },
+      { id: 'white-wrong',     icon: '⬜', name: 'White Sharps Container',        desc: 'All sharps waste goes together',        correct: false },
+      { id: 'general-bin',     icon: '🗑️', name: 'General Municipal Waste Bin',  desc: 'Plastic — not technically infectious',  correct: false },
+      { id: 'flush-drain',     icon: '🚿', name: 'Flush Residual Drug Down Sink', desc: 'Dispose liquid waste into drain',       correct: false },
+    ],
+    correctFeedback: 'Correct! The RED biohazard container is designated for soft infectious clinical waste — syringes, gloves, dressings, and other contaminated items. Colour-coded waste segregation is mandatory under biomedical waste management rules.',
+    wrongFeedback: id => id === 'white-wrong'
+      ? 'The white container is for SHARPS ONLY (needles, lancets, broken glass). Disposing syringes and gloves in the sharps container overfills it, prevents proper needle disposal, and is a waste segregation violation.'
+      : id === 'general-bin'
+      ? 'Used syringes and gloves are classified as Category C biomedical waste. Disposing them in general municipal waste is illegal under Biomedical Waste Management Rules and exposes waste handlers and the public to infectious material.'
+      : 'Flushing residual drugs down the sink contaminates water supplies and is a pharmaceutical waste violation. Residual drug in syringes should be disposed of with the syringe in the appropriate container per local pharmacy waste protocols.',
+    risks: ['Biomedical waste rule violation', 'Public exposure to infectious clinical waste', 'Pharmaceutical contamination of water supply', 'Cross-contamination of waste streams'],
+    patientSpeech: 'Make sure everything goes in the right bin.',
+    patientMoodWrong: '😟',
+    checkLabel: 'Syringe & gloves in RED container',
+  },
+  {
+    id: 'handwash2',
+    name: 'Final Hand Wash',
+    instruction: 'After removing gloves, perform a full hand wash with soap and water. This is MANDATORY even if gloves were worn — gloves can have micro-tears and become contaminated during removal.',
+    dropLabel: '🚿<br>Wash<br>hands',
+    equipment: [
+      { id: 'final-wash',    icon: '🧼', name: 'Full Soap & Water Hand Wash', desc: 'WHO 6-step — mandatory post-procedure', correct: true },
+      { id: 'skip-final',    icon: '⏭️', name: 'Skip — Gloves Were Worn',    desc: 'Hands stayed clean under gloves',        correct: false },
+      { id: 'sanitiser-only',icon: '🧴', name: 'Hand Sanitiser Only',         desc: 'Quicker — gloves already used',          correct: false },
+      { id: 'wash-later',    icon: '🕐', name: 'Wash Before Next Patient',    desc: 'No time right now — will do shortly',   correct: false },
+    ],
+    correctFeedback: 'Outstanding! Post-procedure hand washing is mandatory. Gloves can have undetected micro-perforations, and the outer surface of gloves is contaminated. Hand washing after glove removal prevents self-contamination and cross-transmission to the next patient or surface.',
+    wrongFeedback: id => id === 'skip-final'
+      ? 'Gloves alone do not guarantee clean hands after removal. The outer surface of gloves is contaminated, and doffing without contaminating your hands requires perfect technique. Hand washing after glove removal is non-negotiable per WHO guidelines.'
+      : id === 'sanitiser-only'
+      ? 'After an invasive procedure involving bodily fluids, hand sanitiser alone is not sufficient. Soap and water must be used to physically remove any residual contaminants from the skin.'
+      : 'Deferring hand washing creates a window where you can transfer pathogens to door handles, charts, other patients, and yourself. Hand washing must occur immediately after glove removal — before touching anything else.',
+    risks: ['Self-contamination via micro-perforated gloves', 'Cross-transmission to next patient or surface', 'WHO hand hygiene guideline violation', 'Healthcare-associated infection (HAI) risk'],
+    patientSpeech: 'Thank you, doctor. I feel safer knowing you follow protocol.',
+    patientMoodWrong: '😌',
+    checkLabel: 'Final hand washing (mandatory)',
+  },
+];
+
+// ── STATE ──
+let currentStep = 0;
+let score       = 100;
+let mistakes    = 0;
+let correctCount= 0;
+let stepResults = [];
+let draggingId  = null;
+let glovesOn    = false;
+let lastWasCorrect = false;
+
+// ── START ──
+function startGame() {
+  document.getElementById('intro').style.display = 'none';
+  document.getElementById('game').style.display  = 'flex';
+  buildStepBar();
+  buildChecklist();
+  loadStep(0);
+}
+
+function buildStepBar() {
+  const bar = document.getElementById('step-bar');
+  bar.innerHTML = '';
+  steps.forEach((s, i) => {
+    if (i > 0) {
+      const line = document.createElement('div');
+      line.className = 'step-line';
+      line.id = `line-${i}`;
+      bar.appendChild(line);
+    }
+    const item = document.createElement('div');
+    item.className = 'step-item';
+    item.innerHTML = `<div class="step-dot" id="dot-${i}">${i+1}</div>`;
+    bar.appendChild(item);
+  });
+}
+
+function buildChecklist() {
+  const ul = document.getElementById('checklist');
+  ul.innerHTML = '';
+  steps.forEach((s, i) => {
+    const li = document.createElement('li');
+    li.id = `cl-${i}`;
+    li.innerHTML = `<div class="check-mark" id="cm-${i}"></div><span>${s.checkLabel}</span>`;
+    ul.appendChild(li);
+  });
+}
+
+function loadStep(idx) {
+  currentStep = idx;
+  const s = steps[idx];
+  document.getElementById('tb-step-name').textContent = `Step ${idx+1}: ${s.name}`;
+  document.getElementById('instruction-box').textContent = s.instruction;
+
+  // Step bar
+  steps.forEach((_, i) => {
+    const dot = document.getElementById(`dot-${i}`);
+    dot.className = 'step-dot';
+    if (i < idx) { dot.className = 'step-dot done'; dot.textContent = '✓'; }
+    else if (i === idx) { dot.className = 'step-dot active'; dot.textContent = i+1; }
+    else { dot.textContent = i+1; }
+    if (i > 0 && i <= idx) document.getElementById(`line-${i}`).className = 'step-line done';
+    else if (i > 0) document.getElementById(`line-${i}`).className = 'step-line';
+  });
+
+  // Checklist
+  steps.forEach((_, i) => {
+    const li = document.getElementById(`cl-${i}`);
+    const cm = document.getElementById(`cm-${i}`);
+    li.className = '';
+    cm.textContent = '';
+    if (i < idx) { li.classList.add('done'); cm.textContent = '✓'; }
+    else if (i === idx) { li.classList.add('active'); }
+  });
+
+  // Drop zone
+  const dz = document.getElementById('drop-zone');
+  dz.innerHTML = s.dropLabel;
+  dz.className = 'drop-zone';
+
+  // Patient
+  document.getElementById('patient-fig').textContent = '🧑‍🦱';
+  document.getElementById('patient-speech').textContent = 'Please help me, doctor.';
+
+  // Gloves indicator
+  updateGlovesIndicator();
+
+  // Scroll step bar to active dot
+  const activeDot = document.getElementById(`dot-${idx}`);
+  if (activeDot) activeDot.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+
+  // Equipment
+  buildEquipment(s.equipment);
+}
+
+function updateGlovesIndicator() {
+  const ind = document.getElementById('gloves-ind');
+  if (glovesOn) { ind.textContent = '🧤 Gloves On'; ind.className = 'gloves-indicator on'; }
+  else { ind.textContent = '🧤 No Gloves'; ind.className = 'gloves-indicator'; }
+}
+
+function buildEquipment(items) {
+  const grid = document.getElementById('equipment-grid');
+  grid.innerHTML = '';
+  // Shuffle
+  const shuffled = [...items].sort(() => Math.random() - 0.5);
+  shuffled.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'equip-item';
+    div.id = `eq-${item.id}`;
+    div.draggable = true;
+    div.innerHTML = `<span class="equip-icon">${item.icon}</span><div class="equip-name">${item.name}</div><div class="equip-desc">${item.desc}</div>`;
+    div.addEventListener('dragstart', e => onDragStart(e, item.id, item.icon, item.name));
+    div.addEventListener('dragend', onDragEnd);
+    div.addEventListener('click', () => resolveChoice(item.id));
+    grid.appendChild(div);
+  });
+}
+
+// ── DRAG ──
+function onDragStart(e, itemId, icon, name) {
+  draggingId = itemId;
+  const ghost = document.getElementById('drag-ghost');
+  ghost.textContent = icon + ' ' + name;
+  ghost.style.display = 'block';
+  e.dataTransfer.effectAllowed = 'move';
+  document.getElementById(`eq-${itemId}`)?.classList.add('dragging');
+}
+function onDragEnd() {
+  document.getElementById('drag-ghost').style.display = 'none';
+  if (draggingId) document.getElementById(`eq-${draggingId}`)?.classList.remove('dragging');
+}
+document.addEventListener('dragover', e => {
+  const ghost = document.getElementById('drag-ghost');
+  ghost.style.left = (e.clientX + 14) + 'px';
+  ghost.style.top  = (e.clientY + 14) + 'px';
+});
+function onDragOver(e) { e.preventDefault(); document.getElementById('drop-zone').classList.add('hover'); }
+function onDragLeave()  { document.getElementById('drop-zone').classList.remove('hover'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('drop-zone').classList.remove('hover');
+  if (draggingId) resolveChoice(draggingId);
+}
+
+// ── RESOLVE ──
+function resolveChoice(itemId) {
+  const s    = steps[currentStep];
+  const item = s.equipment.find(i => i.id === itemId);
+  if (!item) return;
+  const el = document.getElementById(`eq-${itemId}`);
+
+  if (item.correct) {
+    correctCount++;
+    lastWasCorrect = true;
+    el.classList.add('correct-pick');
+    const badge = document.createElement('span');
+    badge.className = 'equip-badge correct'; badge.textContent = '✓ CORRECT';
+    el.appendChild(badge);
+
+    if (currentStep === 1) { glovesOn = true; }
+    if (currentStep === 10) { glovesOn = false; }
+    updateGlovesIndicator();
+
+    document.getElementById(`cl-${currentStep}`).className = 'done';
+    document.getElementById(`cm-${currentStep}`).textContent = '✓';
+    document.getElementById('patient-fig').textContent = '😊';
+    document.getElementById('patient-speech').textContent = 'Thank you! That felt right.';
+    document.querySelectorAll('.equip-item').forEach(e => e.style.pointerEvents = 'none');
+    document.getElementById('drop-zone').className = 'drop-zone hidden';
+
+    flashScore(true);
+    setTimeout(() => showModal(true, s.correctFeedback, null), 400);
+
+  } else {
+    mistakes++;
+    lastWasCorrect = false;
+    score = Math.max(0, score - 10);
+    el.classList.add('wrong-pick');
+    const badge = document.createElement('span');
+    badge.className = 'equip-badge wrong'; badge.textContent = '✗ WRONG';
+    el.appendChild(badge);
+
+    // Highlight correct
+    s.equipment.forEach(opt => {
+      if (opt.correct) {
+        const cel = document.getElementById(`eq-${opt.id}`);
+        if (cel) cel.classList.add('correct-pick');
+      }
+    });
+
+    document.getElementById('patient-fig').textContent = s.patientMoodWrong || '😰';
+    document.getElementById('patient-speech').textContent = s.patientSpeech || 'Something feels wrong...';
+    const pw = document.getElementById('patient-wrap');
+    pw.classList.add('worried');
+    setTimeout(() => pw.classList.remove('worried'), 1600);
+
+    flashRed();
+    flashScore(false);
+    document.getElementById('tb-score').textContent = score;
+    setTimeout(() => showModal(false, s.wrongFeedback(itemId), s.risks), 300);
+  }
+}
+
+function flashRed() {
+  const overlay = document.getElementById('flash-overlay');
+  overlay.classList.add('active');
+  setTimeout(() => overlay.classList.remove('active'), 600);
+}
+function flashScore(good) {
+  const el = document.getElementById('tb-score');
+  el.textContent = score;
+  el.classList.add(good ? 'flash-good' : 'flash-bad');
+  setTimeout(() => el.classList.remove('flash-good','flash-bad'), 700);
+}
+
+// ── MODAL ──
+function showModal(isCorrect, text, risks) {
+  const overlay  = document.getElementById('modal-overlay');
+  const header   = document.getElementById('modal-header');
+  const icon     = document.getElementById('modal-icon');
+  const title    = document.getElementById('modal-title');
+  const deduct   = document.getElementById('modal-deduct');
+  const textEl   = document.getElementById('modal-text');
+  const risksEl  = document.getElementById('modal-risks');
+  const risksList= document.getElementById('modal-risks-list');
+  const okBtn    = document.getElementById('btn-modal-ok');
+
+  if (isCorrect) {
+    header.className = 'modal-header correct';
+    icon.textContent  = '✅';
+    title.textContent = 'Correct Procedure';
+    title.className   = 'modal-title c';
+    deduct.style.display = 'none';
+    risksEl.style.display= 'none';
+    okBtn.className   = 'btn-modal teal';
+    okBtn.textContent = currentStep < steps.length - 1 ? 'Next Step →' : 'See Results →';
+  } else {
+    header.className = 'modal-header wrong';
+    icon.textContent  = '⚠️';
+    title.textContent = 'Wrong Choice — Safety Breach';
+    title.className   = 'modal-title w';
+    deduct.style.display = '';
+    deduct.textContent   = '−10 points';
+    risksEl.style.display= '';
+    risksList.innerHTML  = '';
+    risks.forEach(r => {
+      const li = document.createElement('li');
+      li.textContent = r;
+      risksList.appendChild(li);
+    });
+    okBtn.className   = 'btn-modal';
+    okBtn.textContent = 'Try the Correct Choice →';
+  }
+
+  textEl.textContent = text;
+  overlay.classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('show');
+  if (lastWasCorrect) {
+    if (currentStep < steps.length - 1) {
+      setTimeout(() => loadStep(currentStep + 1), 200);
+    } else {
+      setTimeout(endGame, 300);
+    }
+  }
+  // If wrong — let them pick the correct one (it's now highlighted)
+}
+
+// ── END ──
+function endGame() {
+  document.getElementById('game').style.display = 'none';
+  const end = document.getElementById('end-screen');
+  end.style.display = 'flex';
+
+  let grade, gradeClass, title, desc;
+  if (score >= 90) {
+    grade='A'; gradeClass='grade-A';
+    title='Outstanding Clinical Safety';
+    desc='You completed the full syringe administration protocol with near-perfect technique. Your infection control awareness protects both patients and healthcare workers. You are ready for supervised clinical practice.';
+  } else if (score >= 75) {
+    grade='B'; gradeClass='grade-B';
+    title='Good Performance';
+    desc='You demonstrated solid safety knowledge with minor errors. Each mistake represents a real-world risk you will encounter on the ward — review those steps before clinical exposure.';
+  } else if (score >= 55) {
+    grade='C'; gradeClass='grade-C';
+    title='Needs Improvement';
+    desc='Several safety-critical decisions were incorrect. Each of these errors in a real clinical setting could expose you or your patient to bloodborne infection or sharps injury. Please re-practice.';
+  } else {
+    grade='F'; gradeClass='grade-F';
+    title='Critical Safety Gaps — Retrain Required';
+    desc='Multiple high-risk errors were made. These errors could constitute WHO "never events" in a real clinical environment. Full retraining and reassessment is mandatory before handling any syringes.';
+  }
+
+  document.getElementById('end-ring').textContent  = grade;
+  document.getElementById('end-ring').className    = `end-ring ${gradeClass}`;
+  document.getElementById('end-h2').textContent    = title;
+  document.getElementById('end-p').textContent     = desc;
+  document.getElementById('es-score').textContent  = `${score}/100`;
+  document.getElementById('es-correct').textContent= `${correctCount}/${steps.length}`;
+  document.getElementById('es-mistakes').textContent= mistakes;
+}
+
+function restartGame() {
+  currentStep=0; score=100; mistakes=0; correctCount=0;
+  stepResults=[]; glovesOn=false; lastWasCorrect=false;
+  document.getElementById('tb-score').textContent = '100';
+  document.getElementById('end-screen').style.display = 'none';
+  document.getElementById('game').style.display = 'flex';
+  buildStepBar(); buildChecklist(); loadStep(0);
+}
+</script>
+</body>
+</html>
